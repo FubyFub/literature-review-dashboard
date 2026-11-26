@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Usability &amp; User Adoption — Literature Review Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --slate-900:#0f172a; --slate-700:#334155; --slate-600:#475569; --slate-500:#64748b;
+    --slate-300:#cbd5e1; --slate-200:#e2e8f0; --slate-100:#f1f5f9; --slate-50:#f8fafc;
+    --indigo:#4f46e5; --indigo-50:#eef2ff; --indigo-700:#4338ca;
+    --emerald:#059669; --emerald-50:#ecfdf5; --amber-50:#fffbeb; --amber-700:#b45309;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--slate-50);color:var(--slate-900);line-height:1.55}
+  header{background:var(--slate-900);color:#fff;padding:32px 24px 28px}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  header .wrap{padding:0}
+  .eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;font-weight:600}
+  h1{margin:6px 0 8px;font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.2}
+  header p{margin:0;color:var(--slate-300);max-width:820px}
+  main{padding:28px 0 60px}
+  section{margin-bottom:28px}
+  h2{font-size:1.2rem;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:6px;height:20px;border-radius:3px;background:var(--indigo)}
+  h3{font-size:1rem;margin:0 0 8px}
+  .card{background:#fff;border:1px solid var(--slate-200);border-radius:var(--radius);padding:20px}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  .kpi .label{font-size:.82rem;color:var(--slate-600);font-weight:600}
+  .kpi .value{font-size:2rem;font-weight:700;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .kpi .sub{font-size:.8rem;color:var(--slate-500)}
+  .kpi.accent{border-top:4px solid var(--indigo)}
+  .kpi.good{border-top:4px solid var(--emerald)}
+  .two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .three{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .rq{background:var(--indigo-50);border-color:#c7d2fe}
+  .rq q{font-size:1.15rem;font-weight:600;color:var(--indigo-700);quotes:"“" "”"}
+  code.query{display:block;background:var(--slate-900);color:#e2e8f0;padding:12px 14px;border-radius:8px;font-size:.85rem;white-space:pre-wrap;word-break:break-word}
+  .muted{color:var(--slate-600);font-size:.9rem}
+  .chart-box{position:relative;height:280px}
+  details.data{margin-top:10px;font-size:.85rem}
+  details.data summary{cursor:pointer;color:var(--indigo-700);font-weight:600}
+  details.data table{margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid var(--slate-200);vertical-align:top}
+  th{background:var(--slate-100);color:var(--slate-700);font-weight:600;position:sticky;top:0}
+  .matrix-tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .matrix-tools input,.matrix-tools select{padding:9px 12px;border:1px solid var(--slate-300);border-radius:8px;font:inherit;font-size:.9rem;background:#fff}
+  .matrix-tools input{flex:1;min-width:220px}
+  .table-scroll{overflow-x:auto;max-height:640px;overflow-y:auto;border:1px solid var(--slate-200);border-radius:8px}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--indigo-50)}
+  tbody tr:focus{outline:2px solid var(--indigo);outline-offset:-2px}
+  .paper-title{font-weight:600;color:var(--indigo-700)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:600;white-space:nowrap}
+  .tag.survey{background:var(--indigo-50);color:var(--indigo-700)}
+  .tag.objective{background:var(--emerald-50);color:#047857}
+  .count{font-size:.85rem;color:var(--slate-600);margin-top:8px}
+  .synth p{margin:0;font-size:1rem}
+  .contra li,.gaps li{margin-bottom:10px}
+  .gap-card h3{color:var(--emerald)}
+  .gap-card .num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--emerald);color:#fff;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;margin-right:6px}
+  details.biblio summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+  .biblio ol{padding-left:0;list-style:none}
+  .biblio li{padding-left:2em;text-indent:-2em;margin-bottom:12px;font-size:.92rem}
+  .biblio a{color:var(--indigo-700);word-break:break-all}
+  .note{background:var(--amber-50);border:1px solid #fde68a;color:var(--amber-700);border-radius:8px;padding:10px 12px;font-size:.85rem;margin-top:10px}
+  .tools-list{display:flex;flex-wrap:wrap;gap:8px}
+  .tools-list span{background:var(--slate-100);border:1px solid var(--slate-200);border-radius:999px;padding:4px 12px;font-size:.85rem}
+  footer{text-align:center;color:var(--slate-500);font-size:.82rem;padding:24px}
+  @media print{.matrix-tools{display:none}.table-scroll{max-height:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Business Informatics · Systematic Literature Review</div>
+    <h1>ERP Usability and User Adoption: Literature Review Dashboard</h1>
+    <p>Andrejs Vasiļjevs · Master's Business Informatics · Workflow: SearchSmart → Scopus &amp; OpenAlex → Zotero → Consensus → Elicit → ResearchRabbit → NotebookLM → Paperpal</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Research question + search strategy -->
+  <section class="grid two">
+    <div class="card rq">
+      <h3>Research question</h3>
+      <q>How does ERP system usability affect user acceptance, satisfaction and usage in organisations?</q>
+      <p class="muted" style="margin-top:12px">Consensus (Pro): <em>"Does higher ERP system usability increase user acceptance and satisfaction?"</em>: Consensus Meter <strong>100% Yes</strong> (N = 12; 20 papers read). Research agrees usability raises satisfaction and acceptance, mainly through perceived ease of use and usefulness, but user experience and training often matter more than usability alone.</p>
+    </div>
+    <div class="card">
+      <h3>Search strategy</h3>
+      <code class="query">("ERP" OR "enterprise resource planning") AND (usab* OR "user experience" OR "user interface") AND (adopt* OR accept* OR satisf* OR productiv*)</code>
+      <p class="muted" style="margin:10px 0 0"><strong>Databases:</strong> Scopus (Title-Abs-Key; Document type = Article) and OpenAlex (title/abstract/keywords; Open Access, Article). Selected via SearchSmart (Computer Science, Business &amp; Economics; Boolean support): Scopus as a curated peer-reviewed index (84.9M records), OpenAlex for broad open coverage (248.2M records, 21.3% open access). Web of Science Core Collection was considered but was not accessible without institutional login.</p>
+    </div>
+  </section>
+
+  <!-- KPI cards -->
+  <section>
+    <h2>PRISMA metrics</h2>
+    <div class="grid kpis">
+      <div class="card kpi accent"><div class="label">Records identified</div><div class="value">297</div><div class="sub">Scopus 124 · OpenAlex 173</div></div>
+      <div class="card kpi"><div class="label">Duplicates removed</div><div class="value">31</div><div class="sub">Zotero merge</div></div>
+      <div class="card kpi"><div class="label">Records screened</div><div class="value">266</div><div class="sub">Title &amp; abstract</div></div>
+      <div class="card kpi"><div class="label">Excluded</div><div class="value">198</div><div class="sub">Off-topic / non-English</div></div>
+      <div class="card kpi accent"><div class="label">Included</div><div class="value">70</div><div class="sub">68 screened + 2 via ResearchRabbit</div></div>
+      <div class="card kpi good"><div class="label">Full texts analysed</div><div class="value">7</div><div class="sub">NotebookLM synthesis</div></div>
+    </div>
+    <p class="muted" style="margin-top:12px"><strong>Exclusion reasons (approx.):</strong> not about ERP users, i.e. technical/organisational/other topics (~118); "ERP" meaning event-related potential, EEG/BCI (28); not in English (28); clinical/therapy topics such as exposure and response prevention (23).</p>
+  </section>
+
+  <!-- Charts -->
+  <section>
+    <h2>Charts</h2>
+    <div class="grid three">
+      <div class="card">
+        <h3>Publications by year</h3>
+        <p class="muted" style="margin:0 0 8px">Included records (n = 70)</p>
+        <div class="chart-box"><canvas id="yearChart" aria-label="Bar chart of included publications by year" role="img"></canvas></div>
+        <details class="data"><summary>Show data table</summary><table id="yearTable"><thead><tr><th>Year</th><th>Papers</th></tr></thead><tbody></tbody></table></details>
+      </div>
+      <div class="card">
+        <h3>Measurement approach</h3>
+        <p class="muted" style="margin:0 0 8px">Full-text studies analysed (n = 7)</p>
+        <div class="chart-box"><canvas id="methodChart" aria-label="Doughnut chart of measurement approaches" role="img"></canvas></div>
+        <details class="data"><summary>Show data table</summary><table><thead><tr><th>Approach</th><th>Studies</th></tr></thead><tbody><tr><td>Self-reported survey (SEM / PLS / regression)</td><td>6</td></tr><tr><td>Objective usability testing (SUS, UEQ, task scenarios) + survey</td><td>1</td></tr></tbody></table></details>
+      </div>
+      <div class="card">
+        <h3>PRISMA funnel</h3>
+        <p class="muted" style="margin:0 0 8px">Records at each stage</p>
+        <div class="chart-box"><canvas id="funnelChart" aria-label="Horizontal bar chart of PRISMA stages" role="img"></canvas></div>
+        <details class="data"><summary>Show data table</summary><table><thead><tr><th>Stage</th><th>Records</th></tr></thead><tbody><tr><td>Identified</td><td>297</td></tr><tr><td>After deduplication</td><td>266</td></tr><tr><td>After screening</td><td>68</td></tr><tr><td>Included (+2 citation search)</td><td>70</td></tr><tr><td>Full texts analysed</td><td>7</td></tr></tbody></table></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Literature matrix -->
+  <section>
+    <h2>Literature matrix</h2>
+    <div class="card">
+      <div class="matrix-tools">
+        <input id="search" type="search" placeholder="Search authors, country, theory, findings…" aria-label="Search the literature matrix">
+        <select id="filterTheory" aria-label="Filter by theory">
+          <option value="">All theories / models</option>
+        </select>
+        <select id="filterApproach" aria-label="Filter by measurement approach">
+          <option value="">All approaches</option>
+          <option value="survey">Self-reported survey</option>
+          <option value="objective">Objective usability testing</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Author (Year)</th><th>Country / Sector</th><th>Sample</th><th>Usability / UX factor</th><th>Theory / model</th><th>Method</th><th>Key finding</th></tr></thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+      <div class="count" id="matrixCount"></div>
+      <p class="muted" style="margin:6px 0 0">Click a row to open the paper's DOI in a new tab. Values extracted from full texts with NotebookLM and checked against the PDFs.</p>
+    </div>
+  </section>
+
+  <!-- Synthesis -->
+  <section>
+    <h2>Synthesis</h2>
+    <div class="card synth">
+      <p>Evidence from seven empirical ERP studies confirms that usability improves user acceptance and satisfaction, although the mechanisms remain contested. Scholtz et al. (2016) found that interface usability shaped perceived ease of use, which influenced attitude only indirectly through perceived usefulness. In contrast, Seneviratne and Colombage (2023) reported a direct effect of ease of use on end-user satisfaction. Yassien et al. (2017) identified direct and satisfaction-mediated effects of usability on implementation success, while Kishore et al. (2025) showed that ERP adoption directly reduced organisational performance but indirectly improved it through user satisfaction. Findings concerning support also diverge: service quality had no effect on satisfaction in Jordanian banks (Al-Okaily et al., 2021), whereas technical support and training were significant in Sri Lanka (Seneviratne &amp; Colombage, 2023). From a methodological perspective, six of the seven studies rely on self-reported surveys; only Munandar and Santoso (2025) measured usability objectively, reporting a mediocre SUS score (67.39) despite high perceived system quality. Future research should therefore integrate objective usability measurement with acceptance models, particularly in studies of cloud and AI-enabled ERP systems.</p>
+    </div>
+  </section>
+
+  <!-- Contradictions -->
+  <section>
+    <h2>Contradictions across authors</h2>
+    <div class="grid three">
+      <div class="card">
+        <h3>1. Direct vs. indirect effects</h3>
+        <ul class="contra" style="padding-left:18px;margin:0">
+          <li><strong>Scholtz et al. (2016):</strong> usability → ease of use (β = 0.742), but ease of use → attitude was not significant (β = 0.163); the effect runs only through usefulness.</li>
+          <li><strong>Seneviratne &amp; Colombage (2023):</strong> ease of use has a direct effect on satisfaction (β = 0.172, p = 0.001).</li>
+          <li><strong>Yassien et al. (2017):</strong> usability has both a direct (β = 0.330) and a satisfaction-mediated effect on implementation success.</li>
+          <li><strong>Kishore et al. (2025):</strong> ERP's direct effect on performance is negative (β = −0.351); the positive effect comes only via user satisfaction.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>2. Usability vs. system &amp; service quality</h3>
+        <ul class="contra" style="padding-left:18px;margin:0">
+          <li><strong>Al-Okaily et al. (2021):</strong> usability is folded into system quality; service quality had <em>no</em> effect on satisfaction (β = 0.004, p = 0.462).</li>
+          <li><strong>Seneviratne &amp; Colombage (2023):</strong> technical support (β = 0.170) and training (β = 0.261) <em>significantly</em> raise satisfaction.</li>
+          <li><strong>Munandar &amp; Santoso (2025):</strong> high system quality (4.52/5) did not prevent low satisfaction caused by interface problems.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>3. Perceived vs. measured usability</h3>
+        <ul class="contra" style="padding-left:18px;margin:0">
+          <li><strong>Munandar &amp; Santoso (2025):</strong> survey ratings looked high, but SUS was 67.39 (Grade C) and task tests found 15 critical issues; redesign raised SUS to 84.35.</li>
+          <li><strong>Scholtz et al. (2016):</strong> IS acceptance research uses generic "easy to use" items and ignores HCI criteria (navigation, presentation, learnability).</li>
+          <li><strong>Six of seven studies</strong> rely only on self-reported Likert surveys.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Research gaps -->
+  <section>
+    <h2>Research gaps for Business Informatics</h2>
+    <div class="grid three">
+      <div class="card gap-card">
+        <h3><span class="num">1</span>Longitudinal evidence</h3>
+        <p style="margin:0">All studies are cross-sectional. How usability, satisfaction and technostress evolve after go-live, including recovery from the initial performance dip (Kishore et al., 2025), is untested, especially for SMEs and for cloud or AI-enabled ERP.</p>
+      </div>
+      <div class="card gap-card">
+        <h3><span class="num">2</span>Objective HCI metrics in acceptance models</h3>
+        <p style="margin:0">Only one study uses SUS/UEQ and task testing (Munandar &amp; Santoso, 2025). Integrating objective usability measurement with TAM, UTAUT or IS Success models, particularly for cloud-native and AI-driven ERP interfaces, remains a gap (Scholtz et al., 2016).</p>
+      </div>
+      <div class="card gap-card">
+        <h3><span class="num">3</span>Cross-module, multi-stakeholder comparisons</h3>
+        <p style="margin:0">Studies examine single modules, single organisation types and single respondents. Comparisons across ERP modules, between public and private sectors, and between end-users, IT staff and managers are missing (Seneviratne &amp; Colombage, 2023; Yassien et al., 2017).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tools / evidence -->
+  <section>
+    <h2>Tools and evidence</h2>
+    <div class="card">
+      <div class="tools-list">
+        <span>SearchSmart: database selection</span><span>Scopus &amp; OpenAlex: .ris export</span><span>Zotero: deduplication, screening, PDFs</span><span>Consensus: evidence agreement</span><span>Elicit: 31-paper extraction table</span><span>ResearchRabbit: citation network (50 seeds, +2 papers: Sternad et al., 2013; Lee et al., 2010)</span><span>NotebookLM: full-text analysis, 3 citation checks</span><span>Paperpal: academic polishing</span>
+      </div>
+      <p class="muted" style="margin:12px 0 0">The citation network shows the literature builds on Davis (1989) TAM, Venkatesh (2000; 2003), DeLone &amp; McLean (1992; 2003) and Bhattacherjee (2001); Calisir and Calisir (2004) is the central ERP-specific hub.</p>
+    </div>
+  </section>
+
+  <!-- Bibliography -->
+  <section>
+    <div class="card">
+      <details class="biblio">
+        <summary>References (APA 7th edition): 7 full-text studies</summary>
+        <ol>
+          <li>Al-Okaily, A., Al-Okaily, M., Ai Ping, T., Al-Mawali, H., &amp; Zaidan, H. (2021). An empirical investigation of enterprise system user satisfaction antecedents in Jordanian commercial banks. <em>Cogent Business &amp; Management, 8</em>(1), Article 1918847. <a href="https://doi.org/10.1080/23311975.2021.1918847" target="_blank" rel="noopener">https://doi.org/10.1080/23311975.2021.1918847</a></li>
+          <li>Kishore, P., Vemaraju, S., Ellaturu, N., &amp; Kumari, T. (2025). Implementation of enterprise resource planning (ERP) system in manufacturing companies: Effect on user satisfaction and organizational performance. <em>International Journal of Experimental Research and Review, 48</em>, 42–50. <a href="https://doi.org/10.52756/ijerr.2025.v48.005" target="_blank" rel="noopener">https://doi.org/10.52756/ijerr.2025.v48.005</a></li>
+          <li>Munandar, F., &amp; Santoso, H. (2025). User interface improvement by evaluating usability and user experience: Case study of Indonesia's government financial management information system. <em>Indonesian Journal of Computer Science, 14</em>(1). <a href="https://doi.org/10.33022/ijcs.v14i1.4630" target="_blank" rel="noopener">https://doi.org/10.33022/ijcs.v14i1.4630</a></li>
+          <li>Scholtz, B., Mahmud, I., &amp; Ramayah, T. (2016). Does usability matter? An analysis of the impact of usability on technology acceptance in ERP settings. <em>Interdisciplinary Journal of Information, Knowledge, and Management, 11</em>, 309–330. <a href="https://doi.org/10.28945/3591" target="_blank" rel="noopener">https://doi.org/10.28945/3591</a></li>
+          <li>Seneviratne, S., &amp; Colombage, L. (2023). The impact of user-characteristics and organizational-characteristics on end-user satisfaction with enterprise resource planning (ERP) systems. <em>International Journal of Financial Accounting and Management, 5</em>(1), 75–95. <a href="https://doi.org/10.35912/ijfam.v5i1.1295" target="_blank" rel="noopener">https://doi.org/10.35912/ijfam.v5i1.1295</a></li>
+          <li>Subhani, W., Rehman, M., &amp; Baig, W. (2023). Technology acceptance in public sector universities: A case study of University of the Punjab. <em>Journal of Social Sciences Review, 3</em>(2), 144–154. <a href="https://doi.org/10.54183/jssr.v3i2.76" target="_blank" rel="noopener">https://doi.org/10.54183/jssr.v3i2.76</a></li>
+          <li>Yassien, E., Masa'deh, R., Mufleh, M., Alrowwad, A., &amp; Masa'deh, R. (2017). The impact of ERP system's usability on enterprise resource planning project implementation success via the mediating role of user satisfaction. <em>Journal of Management Research, 9</em>(3), 49–71. <a href="https://doi.org/10.5296/jmr.v9i3.11186" target="_blank" rel="noopener">https://doi.org/10.5296/jmr.v9i3.11186</a></li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>Generated from Zotero records, Elicit extraction and NotebookLM full-text analysis · Every listed study has a valid DOI · 2026</footer>
+
+<script>
+const INDIGO = "#4f46e5", EMERALD = "#059669", INK = "#334155", GRID = "#e2e8f0";
+Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+Chart.defaults.color = INK;
+
+/* Publications by year (included records, n = 70) */
+const yearData = {2004:3,2005:0,2006:2,2007:1,2008:1,2009:0,2010:1,2011:1,2012:1,2013:5,2014:4,2015:0,2016:2,2017:3,2018:3,2019:2,2020:4,2021:4,2022:4,2023:5,2024:2,2025:8,2026:14};
+const years = Object.keys(yearData), counts = Object.values(yearData);
+document.querySelector("#yearTable tbody").innerHTML = years.map((y,i)=>`<tr><td>${y}</td><td>${counts[i]}</td></tr>`).join("");
+new Chart(document.getElementById("yearChart"), {
+  type: "bar",
+  data: { labels: years, datasets: [{ label: "Papers", data: counts, backgroundColor: INDIGO, borderRadius: 4, borderSkipped: "bottom", maxBarThickness: 18 }] },
+  options: { maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{title:c=>`Year ${c[0].label}`, label:c=>`${c.parsed.y} paper${c.parsed.y===1?"":"s"}`}} },
+    scales:{ x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:true, maxTicksLimit:8}}, y:{beginAtZero:true, ticks:{precision:0}, grid:{color:GRID}, border:{display:false}} } }
+});
+
+/* Measurement approach doughnut */
+new Chart(document.getElementById("methodChart"), {
+  type: "doughnut",
+  data: { labels: ["Self-reported survey (6)", "Objective usability testing + survey (1)"], datasets: [{ data: [6,1], backgroundColor: [INDIGO, EMERALD], borderColor: "#fff", borderWidth: 2 }] },
+  options: { maintainAspectRatio:false, cutout:"62%", plugins:{ legend:{position:"bottom", labels:{boxWidth:12, boxHeight:12}}, tooltip:{callbacks:{label:c=>` ${c.parsed} of 7 studies`}} } }
+});
+
+/* PRISMA funnel */
+new Chart(document.getElementById("funnelChart"), {
+  type: "bar",
+  data: { labels: ["Identified","After dedup.","After screening","Included (+2)","Full texts"], datasets: [{ label:"Records", data:[297,266,68,70,7], backgroundColor:[INDIGO,INDIGO,INDIGO,INDIGO,EMERALD], borderRadius:4, borderSkipped:"start", maxBarThickness:26 }] },
+  options: { indexAxis:"y", maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.parsed.x} records`}} },
+    scales:{ x:{beginAtZero:true, grid:{color:GRID}, border:{display:false}}, y:{grid:{display:false}} } }
+});
+
+/* Literature matrix */
+const papers = [
+  {a:"Scholtz et al. (2016)", c:"Bangladesh / heavy metal industry", n:"112 SAP ERP users", f:"Interface usability: presentation, navigation, learnability", t:"Extended TAM", m:"Survey; PLS-SEM", k:"Usability → PEOU (β = 0.742) and PU (β = 0.300); PEOU → attitude not significant (β = 0.163); PU → attitude β = 0.629", ap:"survey", doi:"10.28945/3591"},
+  {a:"Yassien et al. (2017)", c:"Jordan / cross-sector organisations", n:"106 managers using ERP", f:"Software usability: efficiency, effectiveness, memorability, universality, security", t:"IS Success / IS-Impact + usability", m:"Survey; PLS-SEM (SmartPLS 2.0)", k:"Usability → implementation success β = 0.330; usability → user information satisfaction β = 0.827; satisfaction → success β = 0.500 (R² = 0.632)", ap:"survey", doi:"10.5296/jmr.v9i3.11186"},
+  {a:"Al-Okaily et al. (2021)", c:"Jordan / commercial banking", n:"208 enterprise-system users, 13 banks", f:"System quality (ease of use, user-friendliness), information & service quality", t:"DeLone & McLean IS Success", m:"Cross-sectional survey; PLS-SEM", k:"Model explains 67.9% of satisfaction; PU → satisfaction β = 0.682; service quality → satisfaction not significant (β = 0.004, p = 0.462)", ap:"survey", doi:"10.1080/23311975.2021.1918847"},
+  {a:"Seneviratne & Colombage (2023)", c:"Sri Lanka / multiple industries", n:"ERP end-users (online questionnaire)", f:"Ease of use, usefulness, learnability, system capability, training, technical support", t:"User & organisational characteristics (TAM constructs)", m:"Online questionnaire; quantitative path analysis", k:"PEOU β = 0.172, PU β = 0.300, learnability β = 0.340, training β = 0.261, technical support β = 0.170 on satisfaction", ap:"survey", doi:"10.35912/ijfam.v5i1.1295"},
+  {a:"Subhani et al. (2023)", c:"Pakistan / public-sector university (University of the Punjab)", n:"340 employees in ERP departments", f:"Effort expectancy (ease of use), performance expectancy, user experience", t:"UTAUT", m:"Online survey; SEM (AMOS)", k:"UTAUT constructs significantly influence use behaviour (GFI = 0.910, RMSEA = 0.065); effort expectancy direct β = 0.30, indirect β = 0.12; experience moderates BI → behaviour", ap:"survey", doi:"10.54183/jssr.v3i2.76"},
+  {a:"Kishore et al. (2025)", c:"India (Telangana) / manufacturing", n:"406 end-users", f:"Usability, system integration, system stability, user satisfaction", t:"DeLone & McLean IS Success / structural model", m:"Structured survey; SEM (SPSS & AMOS)", k:"ERP → performance direct β = −0.351; ERP → satisfaction β = 0.470; satisfaction → performance β = 0.880 (CFI = 0.976, RMSEA = 0.045)", ap:"survey", doi:"10.52756/ijerr.2025.v48.005"},
+  {a:"Munandar & Santoso (2025)", c:"Indonesia / public sector (Ministry of Finance, SAKTI)", n:"23 respondents (operational users, help desk, trainers, developers)", f:"Navigation, time efficiency, clarity of information; UX (UEQ dimensions)", t:"User-Centred Design (ISO 9241-210), SUS, UEQ", m:"Mixed methods: SUS & UEQ surveys, scenario usability testing, interviews, prototype redesign", k:"SUS 67.39 (Grade C) → 84.35 (Grade A+) after redesign; UEQ attractiveness 1.13; 15 critical usability issues found", ap:"objective", doi:"10.33022/ijcs.v14i1.4630"}
+];
+const theorySel = document.getElementById("filterTheory");
+[...new Set(papers.map(p=>p.t))].forEach(t=>{ const o=document.createElement("option"); o.value=t; o.textContent=t; theorySel.appendChild(o); });
+const esc = s => s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+function render(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const th = theorySel.value, ap = document.getElementById("filterApproach").value;
+  const rows = papers.filter(p => (!th || p.t===th) && (!ap || p.ap===ap) && (!q || Object.values(p).join(" ").toLowerCase().includes(q)));
+  document.getElementById("matrixBody").innerHTML = rows.map(p => `
+    <tr tabindex="0" data-doi="${p.doi}" title="Open DOI ${p.doi}">
+      <td><span class="paper-title">${esc(p.a)}</span><br><span class="tag ${p.ap}">${p.ap==="objective"?"Objective testing":"Survey"}</span></td>
+      <td>${esc(p.c)}</td><td>${esc(p.n)}</td><td>${esc(p.f)}</td><td>${esc(p.t)}</td><td>${esc(p.m)}</td><td>${esc(p.k)}</td>
+    </tr>`).join("") || `<tr><td colspan="7" class="muted">No papers match the current filters.</td></tr>`;
+  document.getElementById("matrixCount").textContent = `Showing ${rows.length} of ${papers.length} studies`;
+}
+document.getElementById("matrixBody").addEventListener("click", e => { const tr = e.target.closest("tr[data-doi]"); if (tr) window.open("https://doi.org/" + tr.dataset.doi, "_blank", "noopener"); });
+document.getElementById("matrixBody").addEventListener("keydown", e => { if (e.key==="Enter") { const tr = e.target.closest("tr[data-doi]"); if (tr) window.open("https://doi.org/" + tr.dataset.doi, "_blank", "noopener"); } });
+["search","filterTheory","filterApproach"].forEach(id => document.getElementById(id).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>
